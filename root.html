@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz Login</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0b0c1b;
+      color: white;
+      text-align: center;
+      padding: 2rem;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: rgba(255,255,255,0.05);
+      padding: 2rem;
+      border-radius: 15px;
+    }
+    input {
+      padding: 0.6rem;
+      margin: 0.5rem;
+      border: none;
+      border-radius: 8px;
+    }
+    button {
+      padding: 0.7rem 2rem;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #1f1f2e;
+      color: white;
+    }
+    button:hover { background: #343454; }
+    #quizContent { display:none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- Login -->
+    <div id="loginForm">
+      <h2>🔑 Login</h2>
+      <input type="text" id="nameInput" placeholder="Enter your name"><br>
+      <input type="text" id="numberInput" placeholder="Enter your number"><br>
+      <button onclick="checkLogin()">Login</button>
+      <p id="loginMsg" style="color:orange;"></p>
+    </div>
+    
+    <!-- Quiz -->
+    <div id="quizContent">
+      <h2>Welcome, <span id="playerName"></span> 🎉</h2>
+      <div id="question">Loading...</div>
+      <div id="options"></div>
+      <div id="score"></div>
+    </div>
+  </div>
+
+  <script>
+    const scriptURL = "https://script.google.com/macros/s/AKfycbyx-5IFaFnDVe6cLZvMqtpABLi4XovuqwnllIxVcQWvC0nlLWULl74eGpht497qppWHCQ/exec"; // put your Apps Script web app link here
+    
+    const quizData = [
+      { q: "2+2=?", options: ["3","4","5"], correct: 1 },
+      { q: "Capital of France?", options: ["Berlin","Paris","Rome"], correct: 1 }
+    ];
+    
+    let current = 0, score = 0, player = "";
+
+    async function checkLogin() {
+      const name = document.getElementById("nameInput").value.trim();
+      const number = document.getElementById("numberInput").value.trim();
+      const msg = document.getElementById("loginMsg");
+
+      if (!name || !number) {
+        msg.textContent = "⚠️ Enter both name and number!";
+        return;
+      }
+
+      msg.textContent = "⏳ Checking...";
+      
+      try {
+        const res = await fetch(scriptURL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, number })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+          player = name;
+          document.getElementById("loginForm").style.display = "none";
+          document.getElementById("quizContent").style.display = "block";
+          document.getElementById("playerName").textContent = name;
+          loadQuestion();
+        } else {
+          msg.textContent = "❌ Invalid login!";
+        }
+      } catch (err) {
+        msg.textContent = "⚠️ Error connecting to server";
+      }
+    }
+
+    function loadQuestion() {
+      if (current >= quizData.length) {
+        document.getElementById("question").textContent = "✅ Quiz finished!";
+        document.getElementById("options").innerHTML = "";
+        document.getElementById("score").textContent = `Score: ${score}/${quizData.length}`;
+        return;
+      }
+
+      const q = quizData[current];
+      document.getElementById("question").textContent = q.q;
+      const opts = document.getElementById("options");
+      opts.innerHTML = "";
+
+      q.options.forEach((opt,i)=>{
+        const btn = document.createElement("button");
+        btn.textContent = opt;
+        btn.onclick = ()=>handleAnswer(i);
+        opts.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(choice) {
+      if (choice === quizData[current].correct) score++;
+      current++;
+      loadQuestion();
+    }
+  </script>
+</body>
+</html>
